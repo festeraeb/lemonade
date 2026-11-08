@@ -1638,7 +1638,10 @@ void relay_http(uint16_t port, const std::string& node_id, const std::string& pa
         } else {
             headers[kContentTypeHeader] = req.has_header(kContentTypeHeader) ? req.get_header_value(kContentTypeHeader) : kJsonContentType;
         }
-        const auto request = json::parse(body, nullptr, false);
+        // Only a body that names "stream" can ask for a streamed reply. Parsing every body to
+        // find out cost 630 ms for a 64 MiB request, ahead of sending a byte; the search costs 7.
+        const bool may_stream = body.find("\"stream\"") != std::string::npos;
+        const auto request = may_stream ? json::parse(body, nullptr, false) : json();
         streamed = request.is_object() && request.value(field::stream, false);
     }
     // A POST is repeated as well: every kRelayRetryableReasons failure happened before
