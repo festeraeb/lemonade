@@ -247,6 +247,17 @@ bool route_policy_available();
 bool relay_http(uint16_t port, const std::string& node_id, const std::string& path, const httplib::Request& req,
     httplib::Response& res, const std::string& peer_authorization, const std::string& body,
     const std::function<uint16_t()>& reopen = {});
+/// relay_http for a POST route registered with a ContentReader. A body of up to
+/// kRelayHeldBody bytes is read and passed to relay_http. A larger one, one of unknown
+/// size, or a form goes to the peer while it arrives (a form part by part), so no hop
+/// holds it whole; the reply is then passed through as it comes, with the peer's
+/// status and Content-Type, and a transfer that breaks cuts the reply off (an event
+/// stream ends with one `event: error` event instead, as in relay_http). Such a body
+/// is consumed as it is sent, so that path is not retried.
+inline constexpr size_t kRelayHeldBody = 1024 * 1024;
+bool relay_http_upload(uint16_t port, const std::string& node_id, const std::string& path, const httplib::Request& req,
+    httplib::Response& res, const std::string& peer_authorization, const httplib::ContentReader& reader,
+    const std::function<uint16_t()>& reopen = {});
 }
 
 class NexusManager {
@@ -290,9 +301,10 @@ private:
     void emit_locked(nexus_access::EventType type, const json& data);
     void handle(const httplib::Request& req, httplib::Response& res, nexus_access::Operation operation, bool remote,
                 const std::string& controller_url = {});
-    void relay(const httplib::Request& req, httplib::Response& res);
+    void relay(const httplib::Request& req, httplib::Response& res, const httplib::ContentReader* reader = nullptr);
     bool relay_node(const std::string& node, const std::string& path, const httplib::Request& req, httplib::Response& res,
-                    const std::string& peer_authorization, const std::string& body, int probe_seconds = 0);
+                    const std::string& peer_authorization, const std::string& body, int probe_seconds = 0,
+                    const httplib::ContentReader* reader = nullptr);
     std::pair<int, json> control(nexus_access::Operation operation, const std::string& method, const std::string& node_id,
                                  const json& body, const std::string& caller_key = "");
     // Headless setup (nexus_access::setup_code_pending), mutex_ held: the code in
