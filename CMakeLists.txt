@@ -4091,6 +4091,13 @@ if(BUILD_TESTING AND EXISTS "${_WEB_SEARCH_PARSER_TEST_SRC}")
     add_cpp_ci_test(WebSearchParserTest CI ON COMMAND test_web_search_parser)
 endif()
 
+set(_HTTP_CLIENT_PROXY_TEST_SRC "${CMAKE_CURRENT_SOURCE_DIR}/test/cpp/test_http_client_proxy.cpp")
+if(BUILD_TESTING AND EXISTS "${_HTTP_CLIENT_PROXY_TEST_SRC}")
+    add_executable(test_http_client_proxy test/cpp/test_http_client_proxy.cpp)
+    target_link_libraries(test_http_client_proxy PRIVATE lemonade-server-core)
+    add_cpp_ci_test(HttpClientProxyTest CI ON COMMAND test_http_client_proxy)
+endif()
+
 set(_HTTP_CLIENT_TIMEOUT_TEST_SRC "${CMAKE_CURRENT_SOURCE_DIR}/test/cpp/test_http_client_timeout.cpp")
 if(BUILD_TESTING AND EXISTS "${_HTTP_CLIENT_TIMEOUT_TEST_SRC}")
     add_executable(test_http_client_timeout test/cpp/test_http_client_timeout.cpp)
