@@ -12,6 +12,7 @@
   "auto_evict_threshold_pct": 0.9,
   "auto_update_models": false,
   "backend_source": "github",
+  "backend_port_base": 8001,
   "broadcast": true,
   "cloud_providers": [],
   "config_version": 2,
