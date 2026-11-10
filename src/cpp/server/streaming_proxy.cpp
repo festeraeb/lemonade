@@ -9,6 +9,7 @@
 #include <string_view>
 
 #include <curl/curl.h>
+#include <lemon/error_types.h>
 #include <lemon/utils/aixlog.hpp>
 
 namespace lemon {
@@ -178,7 +179,8 @@ void StreamingProxy::forward_sse_stream(
     long timeout_seconds,
     std::function<void()> on_chunk,
     long heartbeat_interval_ms,
-    const lemon::utils::CancelToken& cancel) {
+    const lemon::utils::CancelToken& cancel,
+    std::function<std::string()> abort_reason) {
 
     TelemetryData telemetry;
     try {
@@ -196,6 +198,7 @@ void StreamingProxy::forward_sse_stream(
 
     int backend_status = 200;
     std::string error_body;
+    std::string aborted_with;
     static constexpr size_t max_error_body = kMaxErrorBodyBytes;
 
     // Chunk boundaries are arbitrary, so whether the stream carried any event
@@ -286,12 +289,20 @@ void StreamingProxy::forward_sse_stream(
         timeout_seconds,
         [&backend_status](int status) { backend_status = status; },
         utils::HttpSecurityPolicy::TrustedLoopback,
-        [&sink, &last_activity_time, &backend_status, &should_cancel, heartbeat_interval_ms]() {
+        [&sink, &last_activity_time, &backend_status, &should_cancel, heartbeat_interval_ms,
+         &abort_reason, &aborted_with]() {
             if (should_cancel && should_cancel()) {
                 return true;
             }
             if (sink.is_writable && !sink.is_writable()) {
                 return true;
+            }
+
+            if (abort_reason) {
+                aborted_with = abort_reason();
+                if (!aborted_with.empty()) {
+                    return true;
+                }
             }
 
             if (heartbeat_interval_ms > 0 && backend_status == 200) {
@@ -315,6 +326,7 @@ void StreamingProxy::forward_sse_stream(
     // bytes can arrive, so the last event of a CR-terminated stream still counts.
     process_sse_lines(line_buffer, process_line, true);
 
+    const bool aborted_by_server = !aborted_with.empty();
     const bool transport_interrupted =
         result.curl_code == CURLE_PARTIAL_FILE || result.curl_code == CURLE_RECV_ERROR;
     const bool request_cancelled = cancel.cancelled() && !transport_interrupted;
@@ -322,7 +334,19 @@ void StreamingProxy::forward_sse_stream(
         (result.curl_code == CURLE_WRITE_ERROR ||
          result.curl_code == CURLE_ABORTED_BY_CALLBACK);
 
-    if (result.curl_code != CURLE_OK) {
+    if (aborted_by_server) {
+        // The server ended this stream on purpose (the model is being unloaded).
+        // Say so as a final event: the client would otherwise see a response
+        // that stops mid-sentence with no explanation.
+        stream_error = true;
+        LOG(WARNING, "StreamingProxy") << "SSE stream aborted: " << aborted_with << std::endl;
+        telemetry.error_message = aborted_with;
+        const json payload{{"error", {{"message", aborted_with},
+                                      {"type", ErrorType::MODEL_UNLOADING},
+                                      {"status_code", 503}}}};
+        const std::string event = "data: " + payload.dump() + "\n\n";
+        sink.write(event.data(), event.size());
+    } else if (result.curl_code != CURLE_OK) {
         if (request_cancelled) {
             stream_error = true;
             LOG(INFO, "StreamingProxy") << "SSE stream cancelled" << std::endl;
@@ -356,7 +380,7 @@ void StreamingProxy::forward_sse_stream(
         }
     }
 
-    if (!request_cancelled && !client_disconnected &&
+    if (!request_cancelled && !client_disconnected && !aborted_by_server &&
         (result.status_code != 200 || backend_status != 200)) {
         const int status = backend_status != 200 ? backend_status : result.status_code;
         LOG(ERROR, "StreamingProxy") << "Backend returned error: " << status
@@ -462,9 +486,11 @@ void StreamingProxy::forward_byte_stream(
     long timeout_seconds,
     std::function<void()> on_chunk,
     const lemon::utils::CancelToken& cancel,
-    const std::map<std::string, std::string>& headers) {
+    const std::map<std::string, std::string>& headers,
+    std::function<std::string()> abort_reason) {
 
     bool stream_error = false;
+    std::string aborted_with;
 
     // On a non-200 the backend body is an error description, not payload bytes:
     // divert it here instead of the client sink, so it can be reshaped into a
@@ -502,11 +528,29 @@ void StreamingProxy::forward_byte_stream(
         timeout_seconds,
         [&backend_status](int status) { backend_status = status; },
         utils::HttpSecurityPolicy::TrustedLoopback,
-        should_cancel
+        (should_cancel || abort_reason) ? std::function<bool()>([&should_cancel, &abort_reason, &aborted_with]() {
+            if (abort_reason) {
+                aborted_with = abort_reason();
+                if (!aborted_with.empty()) return true;
+            }
+            return should_cancel && should_cancel();
+        }) : std::function<bool()>(nullptr)
     );
 
     const bool transport_interrupted =
         result.curl_code == CURLE_PARTIAL_FILE || result.curl_code == CURLE_RECV_ERROR;
+
+    if (!aborted_with.empty()) {
+        stream_error = true;
+        LOG(WARNING, "StreamingProxy") << "Byte stream aborted: " << aborted_with << std::endl;
+        const json payload{{"error", {{"message", aborted_with},
+                                      {"type", ErrorType::MODEL_UNLOADING},
+                                      {"status_code", 503}}}};
+        const std::string out = payload.dump();
+        sink.write(out.data(), out.size());
+        sink.done();
+        return;
+    }
 
     if (result.curl_code != CURLE_OK) {
         stream_error = true;

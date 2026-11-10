@@ -62,6 +62,9 @@ public:
     // How much of a backend's error is kept for logs and the client's error event.
     static constexpr size_t kMaxErrorBodyBytes = 64 * 1024;
 
+    // abort_reason, when set, is polled while the backend transfer runs. A
+    // non-empty return stops the transfer, and the client receives that message
+    // as a final error event (503, type model_unloading) in place of [DONE].
     static void forward_sse_stream(
         const std::string& backend_url,
         const std::string& request_body,
@@ -70,7 +73,8 @@ public:
         long timeout_seconds = 300,
         std::function<void()> on_chunk = nullptr,
         long heartbeat_interval_ms = 1000,
-        const lemon::utils::CancelToken& cancel = {}
+        const lemon::utils::CancelToken& cancel = {},
+        std::function<std::string()> abort_reason = nullptr
     );
 
     static void forward_byte_stream(
@@ -80,7 +84,8 @@ public:
         long timeout_seconds = 300,
         std::function<void()> on_chunk = nullptr,
         const lemon::utils::CancelToken& cancel = {},
-        const std::map<std::string, std::string>& headers = {}
+        const std::map<std::string, std::string>& headers = {},
+        std::function<std::string()> abort_reason = nullptr
     );
 
     // Splits on all three SSE line terminators (LF, CRLF, CR). A trailing CR is
