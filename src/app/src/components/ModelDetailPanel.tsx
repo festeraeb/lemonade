@@ -2067,6 +2067,7 @@ const ModelConfigurationTab: React.FC<{
             <option value="">{deviceOptionLabel(activeDevice, info, runtimeDevices, t('not on this server'))}</option>
             {options.map(opt => <option key={opt} value={opt}>{deviceOptionLabel(opt, info, runtimeDevices, t('not on this server'))}</option>)}
           </select>
+          <small>{t('GPUs on {server}', { server: serverLabel(serverId) })}</small>
         </label>
       );
     }
