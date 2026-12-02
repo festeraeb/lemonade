@@ -191,7 +191,7 @@ WrappedServer* Router::find_server_by_model_name(const std::string& model_name) 
     return unavailable_match;
 }
 
-static bool is_unmetered_recipe(const std::string& recipe);
+static bool is_unmetered_recipe(const std::string& recipe, const RuntimeConfig* config);
 
 namespace {
 
@@ -223,7 +223,7 @@ WrappedServer* Router::find_shareable_server_locked(
     // Collections, cloud routes and models with no checkpoint have no process of
     // their own to share.
     if (checkpoints.empty() || is_model_collection_recipe(recipe) ||
-        is_unmetered_recipe(recipe)) {
+        is_unmetered_recipe(recipe, config_)) {
         return nullptr;
     }
     for (const auto& server : loaded_servers_) {
