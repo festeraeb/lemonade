@@ -251,6 +251,9 @@ set(LEMON_BACKENDS
     "trellis|trellis"
     "openmoss|openmoss"
     "adapter|adapter"
+    "lemonade-burn|burn"
+    "lemonade-burn-cuda|burncuda"
+    "nautistrata|nautistrata"
 )
 
 # ============================================================
