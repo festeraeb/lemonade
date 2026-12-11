@@ -17,6 +17,7 @@
 
 #include <httplib.h>
 
+#include "lemon/mesh_routing.h"
 #include "lemon/nexus_manager.h"
 #include "lemon/runtime_config.h"
 #include "lemon/server/server_context.h"
@@ -92,6 +93,8 @@ private:
     std::unique_ptr<HttpListener> listener_;
     // Last, so it is destroyed first: its listeners serve the middleware and routes above.
     std::unique_ptr<NexusManager> nexus_manager_;
+    // After the Nexus manager, so it stops first: its hooks call into it.
+    std::unique_ptr<mesh_routing::MeshRouter> mesh_router_;
 
     std::thread model_cache_warmup_thread_;
 

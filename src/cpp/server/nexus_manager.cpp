@@ -14,6 +14,7 @@
 #include <array>
 #include <chrono>
 #include <cctype>
+#include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -3400,6 +3401,13 @@ void NexusManager::handle(const httplib::Request& req, httplib::Response& res,
 }
 
 void NexusManager::relay(const httplib::Request& req, httplib::Response& res) {
+    auto path = req.matches[2].str();
+    if (const auto query = req.target.find('?'); query != std::string::npos) path += req.target.substr(query);
+    relay_node(req.matches[1].str(), path, req, res, req.get_header_value(nexus_access::kPeerAuthorizationHeader), req.body);
+}
+
+void NexusManager::relay_node(const std::string& node, const std::string& path, const httplib::Request& req,
+                              httplib::Response& res, const std::string& peer_authorization, const std::string& body) {
     uint16_t port = 0;
     {
         std::lock_guard<std::mutex> session_lock(session_mutex_);
@@ -3407,12 +3415,9 @@ void NexusManager::relay(const httplib::Request& req, httplib::Response& res) {
             std::lock_guard<std::mutex> lock(mutex_);
             if (!enabled_ || !session_) { reply_error(res, 409, kMsgTurnOnMesh); return; }
         }
-        try { port = session_->relay_port(req.matches[1].str()); }
+        try { port = session_->relay_port(node); }
         catch (const NexusError& e) { reply_error(res, e.status, e.what()); return; }
     }
-    auto path = req.matches[2].str();
-    if (const auto query = req.target.find('?'); query != std::string::npos) path += req.target.substr(query);
-    const auto node = req.matches[1].str();
     const auto reopen = [this, node]() -> uint16_t {
         std::lock_guard<std::mutex> session_lock(session_mutex_);
         {
@@ -3425,7 +3430,45 @@ void NexusManager::relay(const httplib::Request& req, httplib::Response& res) {
             return 0;
         }
     };
-    nexus_access::relay_http(port, node, path, req, res, req.get_header_value(nexus_access::kPeerAuthorizationHeader), req.body, reopen);
+    nexus_access::relay_http(port, node, path, req, res, peer_authorization, body, reopen);
+}
+
+std::vector<std::string> NexusManager::mesh_peer_ids() const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    std::vector<std::string> ids;
+    if (!enabled_ || snapshot_.value(nexus_access::field::locked, true) || !snapshot_.value(nexus_access::field::mesh_up, false)) return ids;
+    const auto self = snapshot_.value(nexus_access::field::node_id, "");
+    const auto members = snapshot_.value(nexus_access::field::members, json::array());
+    for (const auto& member : members) {
+        const auto id = member.value(nexus_access::field::node_id, "");
+        if (!id.empty() && nexus_access::relay_target(members, self, id).first == 0) ids.push_back(id);
+    }
+    return ids;
+}
+
+namespace {
+std::string own_peer_authorization(const httplib::Request& req) {
+    auto header = req.get_header_value(nexus_access::kPeerAuthorizationHeader);
+    if (!header.empty()) return header;
+    const char* key = std::getenv("LEMONADE_API_KEY");
+    return key && *key ? std::string("Bearer ") + key : std::string();
+}
+}
+
+int NexusManager::peer_get(const std::string& node_id, const std::string& path, std::string& body) {
+    httplib::Request req;
+    req.method = "GET";
+    req.path = path;
+    req.target = path;
+    httplib::Response res;
+    relay_node(node_id, path, req, res, own_peer_authorization(req), "");
+    body = res.body;
+    return res.status;
+}
+
+void NexusManager::relay_to_peer(const std::string& node_id, const httplib::Request& req, const std::string& body,
+                                 httplib::Response& res) {
+    relay_node(node_id, req.target, req, res, own_peer_authorization(req), body);
 }
 
 void NexusManager::register_routes(httplib::Server& server, NexusListener listener) {

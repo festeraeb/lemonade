@@ -1876,6 +1876,31 @@
       }
     }
   },
+  "6f71c3396fddfe448b4d3d4234e7481876e5f22341f0fd7b86398279990424ab": {
+    "route": "lemonade.mesh_routes",
+    "format": "Json",
+    "request": {
+      "method": "GET",
+      "path": "/v1/mesh/routes",
+      "query": {},
+      "json": null,
+      "form": {},
+      "files": {}
+    },
+    "response": {
+      "status": 200,
+      "content_type": "application/json",
+      "body": {
+        "config": {
+          "enabled": false,
+          "fast_link_rtt_ms": 2.0,
+          "poll_seconds": 10,
+          "queue_timeout_seconds": 30
+        },
+        "peers": []
+      }
+    }
+  },
   "514c99fd7dcdf0a7f76c1c5706f3fd7ebee937725725499f997d9dda592e87f2": {
     "route": "lemonade.metrics",
     "format": "Text",

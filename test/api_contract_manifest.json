@@ -20,6 +20,7 @@
     {"method": "GET", "versioned_path": "stats"},
     {"method": "GET", "versioned_path": "system-info"},
     {"method": "GET", "versioned_path": "system-stats"},
+    {"method": "GET", "versioned_path": "mesh/routes"},
 
     {"method": "POST", "versioned_path": "chat/completions"},
     {"method": "POST", "versioned_path": "completions"},

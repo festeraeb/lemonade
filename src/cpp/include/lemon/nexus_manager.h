@@ -261,6 +261,16 @@ public:
     void register_routes(httplib::Server& server, NexusListener listener = NexusListener::Public);
     void stop();
     nlohmann::json status() const;
+    /// Node ids of the other members this server can relay to; empty unless the mesh is up.
+    std::vector<std::string> mesh_peer_ids() const;
+    /// GET `path` on a mesh peer through the relay. Returns the HTTP status, 0 when the
+    /// peer cannot be reached.
+    int peer_get(const std::string& node_id, const std::string& path, std::string& body);
+    /// Sends `req` to a mesh peer through the relay as /nexus/relay/<node>/ does.
+    /// `body` replaces the request body. The peer's key comes from the request's
+    /// X-Lemonade-Peer-Authorization header, else from this server's own API key.
+    void relay_to_peer(const std::string& node_id, const httplib::Request& req, const std::string& body,
+                       httplib::Response& res);
     bool enable(std::string& error);
     void disable();
 private:
@@ -274,6 +284,8 @@ private:
     void handle(const httplib::Request& req, httplib::Response& res, nexus_access::Operation operation, bool remote,
                 const std::string& controller_url = {});
     void relay(const httplib::Request& req, httplib::Response& res);
+    void relay_node(const std::string& node, const std::string& path, const httplib::Request& req, httplib::Response& res,
+                    const std::string& peer_authorization, const std::string& body);
     std::pair<int, json> control(nexus_access::Operation operation, const std::string& method, const std::string& node_id,
                                  const json& body, const std::string& caller_key = "");
     // Headless setup (nexus_access::setup_code_pending), mutex_ held: the code in

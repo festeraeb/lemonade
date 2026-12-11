@@ -9,6 +9,7 @@
 #include "lemon/backends/backend_utils.h"
 #include "lemon/cloud_provider_registry.h"
 #include "lemon/jobs/job_manager.h"
+#include "lemon/mesh_routing.h"
 #include "lemon/model_manager.h"
 #include "lemon/models/registry_types.h"
 #include "lemon/router.h"
@@ -321,6 +322,17 @@ Server::Server(std::shared_ptr<RuntimeConfig> config,
         [this]() { stop(); }, middleware_->api_key_set(), middleware_->admin_api_key_set());
     ctx_.listener = listener_.get();
 
+    mesh_routing::Hooks mesh_hooks;
+    mesh_hooks.peer_ids = [this] { return nexus_manager_->mesh_peer_ids(); };
+    mesh_hooks.peer_get = [this](const std::string& node, const std::string& path, std::string& body) {
+        return nexus_manager_->peer_get(node, path, body);
+    };
+    mesh_hooks.relay = [this](const std::string& node, const httplib::Request& req, const std::string& body,
+                              httplib::Response& res) { nexus_manager_->relay_to_peer(node, req, body, res); };
+    mesh_hooks.loaded_locally = [this](const std::string& model) { return router_->is_model_loaded(model); };
+    mesh_router_ = std::make_unique<mesh_routing::MeshRouter>(*config_, std::move(mesh_hooks));
+    ctx_.mesh_router = mesh_router_.get();
+
     refresh_model_source();
     start_model_cache_warmup();
 }
@@ -421,6 +433,7 @@ void Server::run() {
 
 void Server::stop() {
     std::lock_guard<std::mutex> lock(stop_mutex_);
+    mesh_router_->stop();
     nexus_manager_->stop();
     model_source_monitor_->stop();
     if (listener_->stop()) {

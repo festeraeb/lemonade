@@ -17,6 +17,10 @@ class RuntimeConfig;
 class Server;
 class SystemMetricsPlatform;
 
+namespace mesh_routing {
+class MeshRouter;
+}
+
 namespace jobs {
 class JobManager;
 }
@@ -41,6 +45,7 @@ struct ServerContext {
     ModelLoader* model_loader = nullptr;
     ModelJson* model_json = nullptr;
     DownloadManager* downloads = nullptr;
+    mesh_routing::MeshRouter* mesh_router = nullptr;
 };
 
 } // namespace lemon

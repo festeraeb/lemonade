@@ -32,6 +32,7 @@ We have designed a set of Lemonade-specific endpoints to enable client applicati
 | `GET` | [`/v1/health`](#get-v1health) | Check the server's status and loaded models |
 | `GET` | [`/v1/stats`](#get-v1stats) | Read performance statistics from the last request |
 | `GET` | [`/v1/system-stats`](#get-v1system-stats) | Read the host's resource usage |
+| `GET` | [`/v1/mesh/routes`](#get-v1meshroutes) | Read what this server knows about its mesh peers |
 | `GET` | [`/metrics`](#get-metrics) | Serve metrics for Prometheus to scrape |
 | `GET` | [`/v1/system-info`](#get-v1system-info) | Read the host's hardware and backend support |
 | `POST` | [`/v1/install`](#post-v1install) | Install or update a backend, or register a cloud provider |
@@ -2201,6 +2202,67 @@ GPU, VRAM and NPU telemetry depends on the operating system and installed driver
   - `memory_used_gb` - GPU memory currently in use, in GiB, or `null` when unavailable
 - `npu_percent` - NPU utilization percentage, or `null` when unavailable
 <!-- END GENERATED: lemonade.system_stats -->
+
+<!-- BEGIN GENERATED: lemonade.mesh_routes -->
+## `GET /v1/mesh/routes`
+<sub>![Status](https://img.shields.io/badge/status-fully_available-green)</sub>
+
+Reports the `mesh_routing` settings and, for each mesh peer, the models it has loaded, whether each is busy, the median round-trip time to it and how fast that link is. With `mesh_routing.enabled` off, `peers` is empty.
+
+Requires `LEMONADE_API_KEY` when it is set.
+
+### Parameters
+
+This endpoint does not take any parameters.
+
+### Example
+
+=== "PowerShell"
+
+    ```powershell
+    Invoke-WebRequest -Uri "http://localhost:13305/v1/mesh/routes"
+    ```
+
+=== "Bash"
+
+    ```bash
+    curl http://localhost:13305/v1/mesh/routes
+    ```
+
+**Response:** `200 OK`
+
+```json
+{
+  "config": {
+    "enabled": false,
+    "fast_link_rtt_ms": 2.0,
+    "poll_seconds": 10,
+    "queue_timeout_seconds": 30
+  },
+  "peers": []
+}
+```
+
+### Response format
+
+- `config` - The `mesh_routing` settings in force.
+  - `enabled`
+  - `poll_seconds`
+  - `queue_timeout_seconds`
+  - `fast_link_rtt_ms`
+- `peers`
+  - `node_id` - The peer's mesh node id.
+  - `models` - Models the peer has loaded, from its health reply.
+    - `model_name`
+    - `aliases`
+    - `busy` - Whether the peer reports the model busy.
+  - `rtt_ms` - Median round-trip time of the last polls; `null` before the first answer.
+  - `link` - `fast` when `rtt_ms` is at or below `fast_link_rtt_ms`, otherwise `slow`.
+  - `last_seen` - Unix time of the last answer.
+  - `age_seconds` - Seconds since the last answer.
+  - `missed_polls` - Polls without an answer since the last one.
+  - `stale` - True after 3 missed polls; a stale peer is not routed to.
+<!-- END GENERATED: lemonade.mesh_routes -->
 
 <!-- BEGIN GENERATED: lemonade.metrics -->
 ## `GET /metrics`

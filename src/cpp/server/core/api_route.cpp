@@ -12,6 +12,7 @@
 #include "../telemetry.h"
 #include "lemon/anthropic_error.h"
 #include "lemon/error_types.h"
+#include "lemon/mesh_routing.h"
 #include "lemon/model_manager.h"
 #include "lemon/route_decision_response.h"
 #include "lemon/router.h"
@@ -741,6 +742,12 @@ void ModelRoute::handle(RouteRequest& req, httplib::Response& res) {
 
         if (!req.has(model)) {
             write_openai_error(res, kModelMissing, "Missing '" + model.name + "' field in request");
+            return;
+        }
+
+        if (!req.model_already_loaded && ctx_.mesh_router &&
+            ctx_.mesh_router->try_relay(req.model, req.http,
+                                        req.body.is_null() ? req.http.body : req.body.dump(), res)) {
             return;
         }
 
