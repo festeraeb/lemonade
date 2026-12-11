@@ -1057,6 +1057,7 @@ file(GLOB_RECURSE HTTP_SERVER_SOURCES CONFIGURE_DEPENDS
 set(SOURCES_CORE
     src/cpp/server/server.cpp
     src/cpp/server/nexus_manager.cpp
+    src/cpp/server/mesh_routing.cpp
     ${HTTP_SERVER_SOURCES}
     src/cpp/server/collection_orchestrator.cpp
     src/cpp/server/jobs/job_ops.cpp
@@ -4550,6 +4551,13 @@ if(BUILD_TESTING AND EXISTS "${_MODEL_SYNC_TEST_SRC}")
 
     include(CTest)
     add_cpp_ci_test(ModelSyncServiceTest CI ON COMMAND test_model_sync_service)
+endif()
+
+set(_MESH_ROUTING_TEST_SRC "${CMAKE_CURRENT_SOURCE_DIR}/test/cpp/test_mesh_routing.cpp")
+if(BUILD_TESTING AND EXISTS "${_MESH_ROUTING_TEST_SRC}")
+    add_executable(test_mesh_routing test/cpp/test_mesh_routing.cpp)
+    target_link_libraries(test_mesh_routing PRIVATE lemonade-server-core)
+    add_cpp_ci_test(MeshRoutingTest CI ON COMMAND test_mesh_routing)
 endif()
 
 set(_NEXUS_MANAGER_TEST_SRC "${CMAKE_CURRENT_SOURCE_DIR}/test/cpp/test_nexus_manager.cpp")
