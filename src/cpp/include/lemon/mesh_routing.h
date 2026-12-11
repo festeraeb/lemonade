@@ -60,6 +60,7 @@ struct PeerEntry {
     Clock::time_point last_seen{};
     bool seen = false;
     int missed = 0;
+    bool relay_failed = false;  // cleared by the next successful poll
 
     double rtt_ms() const;  // median of the window
     bool stale(Clock::time_point now, int poll_seconds) const;
@@ -77,6 +78,9 @@ struct Pick {
 Pick pick_peer(const std::vector<PeerEntry>& peers, const std::string& model, Clock::time_point now,
                int poll_seconds);
 
+// After a failed relay: serve locally only if nothing has reached the client yet.
+bool fall_back_to_local(bool relay_failed, bool response_started);
+
 // Whether a request for `model` should look at the mesh at all. A request that itself came
 // from a mesh peer is never sent on, so two servers cannot bounce it.
 bool should_route(bool enabled, bool loaded_locally, bool from_mesh_peer);
@@ -90,6 +94,8 @@ class PeerDirectory {
 public:
     void record_success(const std::string& node_id, std::vector<PeerModel> models, double rtt_ms, Clock::time_point now);
     void record_miss(const std::string& node_id);
+    // A relay to the peer failed: it is skipped until its next successful poll.
+    void record_relay_failure(const std::string& node_id);
     // Drops peers that are no longer members.
     void keep_only(const std::vector<std::string>& node_ids);
     std::vector<PeerEntry> snapshot() const;
@@ -106,7 +112,8 @@ struct Hooks {
     // GET `path` on a peer through the mesh relay; returns the HTTP status (0 when unreachable).
     std::function<int(const std::string& node_id, const std::string& path, std::string& body)> peer_get;
     // Sends the request whole to a peer through the mesh relay.
-    std::function<void(const std::string& node_id, const httplib::Request& req, const std::string& body,
+    // Returns false when the relay itself failed before any reply began.
+    std::function<bool(const std::string& node_id, const httplib::Request& req, const std::string& body,
                        httplib::Response& res)> relay;
     std::function<bool(const std::string& model)> loaded_locally;
 };

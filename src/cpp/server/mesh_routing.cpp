@@ -70,7 +70,7 @@ double PeerEntry::rtt_ms() const {
 }
 
 bool PeerEntry::stale(Clock::time_point now, int poll_seconds) const {
-    if (!seen || missed >= kMissedPollsStale) return true;
+    if (!seen || relay_failed || missed >= kMissedPollsStale) return true;
     return seconds_between(last_seen, now) > static_cast<double>(kMissedPollsStale) * poll_seconds;
 }
 
@@ -103,6 +103,10 @@ Pick pick_peer(const std::vector<PeerEntry>& peers, const std::string& model, Cl
     return result;
 }
 
+bool fall_back_to_local(bool relay_failed, bool response_started) {
+    return relay_failed && !response_started;
+}
+
 bool should_route(bool enabled, bool loaded_locally, bool from_mesh_peer) {
     return enabled && !loaded_locally && !from_mesh_peer;
 }
@@ -129,6 +133,7 @@ void PeerDirectory::record_success(const std::string& node_id, std::vector<PeerM
     entry.last_seen = now;
     entry.seen = true;
     entry.missed = 0;
+    entry.relay_failed = false;
 }
 
 void PeerDirectory::record_miss(const std::string& node_id) {
@@ -136,6 +141,12 @@ void PeerDirectory::record_miss(const std::string& node_id) {
     auto& entry = peers_[node_id];
     entry.node_id = node_id;
     ++entry.missed;
+}
+
+void PeerDirectory::record_relay_failure(const std::string& node_id) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    auto it = peers_.find(node_id);
+    if (it != peers_.end()) it->second.relay_failed = true;
 }
 
 void PeerDirectory::keep_only(const std::vector<std::string>& node_ids) {
@@ -263,7 +274,18 @@ bool MeshRouter::try_relay(const std::string& model, const httplib::Request& req
     }
     if (chosen.kind != Pick::Kind::Found) return false;
     LOG(INFO, "MeshRouting") << "Sending " << model << " request to peer " << chosen.node_id << std::endl;
-    hooks_.relay(chosen.node_id, req, body, res);
+    if (!hooks_.relay(chosen.node_id, req, body, res)) {
+        // The relay failed before any reply began, so nothing has reached the client.
+        if (fall_back_to_local(true, false)) {
+            LOG(WARNING, "MeshRouting") << "Relay to peer " << chosen.node_id << " failed; serving " << model
+                                        << " locally" << std::endl;
+            directory_.record_relay_failure(chosen.node_id);
+            res.status = -1;
+            res.headers.clear();
+            res.body.clear();
+            return false;
+        }
+    }
     res.set_header("X-Lemonade-Served-By", chosen.node_id);
     return true;
 }

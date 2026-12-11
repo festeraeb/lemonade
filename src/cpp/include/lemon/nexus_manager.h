@@ -242,7 +242,9 @@ void accept_peer_headers(httplib::Request& req, bool mesh_ingress);
 const PeerContext& request_peer();
 bool request_from_mesh_peer();
 bool route_policy_available();
-void relay_http(uint16_t port, const std::string& node_id, const std::string& path, const httplib::Request& req,
+/// Returns false when the relay itself failed (no connection, relay timeout) and wrote its
+/// own error to `res`; true when a peer answered or its reply began streaming.
+bool relay_http(uint16_t port, const std::string& node_id, const std::string& path, const httplib::Request& req,
     httplib::Response& res, const std::string& peer_authorization, const std::string& body,
     const std::function<uint16_t()>& reopen = {});
 }
@@ -269,7 +271,8 @@ public:
     /// Sends `req` to a mesh peer through the relay as /nexus/relay/<node>/ does.
     /// `body` replaces the request body. The peer's key comes from the request's
     /// X-Lemonade-Peer-Authorization header, else from this server's own API key.
-    void relay_to_peer(const std::string& node_id, const httplib::Request& req, const std::string& body,
+    /// Returns false when the relay itself failed; `res` then holds the relay's error.
+    bool relay_to_peer(const std::string& node_id, const httplib::Request& req, const std::string& body,
                        httplib::Response& res);
     bool enable(std::string& error);
     void disable();
@@ -284,7 +287,7 @@ private:
     void handle(const httplib::Request& req, httplib::Response& res, nexus_access::Operation operation, bool remote,
                 const std::string& controller_url = {});
     void relay(const httplib::Request& req, httplib::Response& res);
-    void relay_node(const std::string& node, const std::string& path, const httplib::Request& req, httplib::Response& res,
+    bool relay_node(const std::string& node, const std::string& path, const httplib::Request& req, httplib::Response& res,
                     const std::string& peer_authorization, const std::string& body);
     std::pair<int, json> control(nexus_access::Operation operation, const std::string& method, const std::string& node_id,
                                  const json& body, const std::string& caller_key = "");

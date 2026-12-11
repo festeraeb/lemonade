@@ -328,7 +328,7 @@ Server::Server(std::shared_ptr<RuntimeConfig> config,
         return nexus_manager_->peer_get(node, path, body);
     };
     mesh_hooks.relay = [this](const std::string& node, const httplib::Request& req, const std::string& body,
-                              httplib::Response& res) { nexus_manager_->relay_to_peer(node, req, body, res); };
+                              httplib::Response& res) { return nexus_manager_->relay_to_peer(node, req, body, res); };
     mesh_hooks.loaded_locally = [this](const std::string& model) { return router_->is_model_loaded(model); };
     mesh_router_ = std::make_unique<mesh_routing::MeshRouter>(*config_, std::move(mesh_hooks));
     ctx_.mesh_router = mesh_router_.get();

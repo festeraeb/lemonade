@@ -140,6 +140,22 @@ int main() {
         check(p.kind == Pick::Kind::AllBusy && slept == 0ms, "wait: a zero timeout does not wait");
     }
 
+    // Relay failure: skip the peer, fall back only before the first byte
+    {
+        PeerDirectory dir;
+        dir.record_success("near", {model("A", false)}, 3.0, t0);
+        dir.record_success("far", {model("A", false)}, 40.0, t0);
+        dir.record_relay_failure("near");
+        check(dir.pick("A", t0, kPoll).node_id == "far", "relay failure: the failed peer is skipped");
+        dir.record_relay_failure("far");
+        check(dir.pick("A", t0, kPoll).kind == Pick::Kind::None, "relay failure: with every peer failed, serve locally");
+        dir.record_success("near", {model("A", false)}, 3.0, t0 + 1s);
+        check(dir.pick("A", t0 + 1s, kPoll).node_id == "near", "relay failure: the next successful poll clears it");
+        check(fall_back_to_local(true, false), "fallback: a relay failure before any byte falls back");
+        check(!fall_back_to_local(true, true), "fallback: not once the reply has started");
+        check(!fall_back_to_local(false, false), "fallback: not when the relay worked");
+    }
+
     // No loops
     {
         check(should_route(true, false, false), "route: a miss on a client request is routed");

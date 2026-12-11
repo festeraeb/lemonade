@@ -1647,7 +1647,7 @@ RelayFailure relay_failure(int curl_code, const std::string& reason, long waited
     return {502, kMsgRelayUnreachable, detail};
 }
 
-void relay_http(uint16_t port, const std::string& node_id, const std::string& path, const httplib::Request& req, httplib::Response& res,
+bool relay_http(uint16_t port, const std::string& node_id, const std::string& path, const httplib::Request& req, httplib::Response& res,
                 const std::string& peer_authorization, const std::string& request_body, const std::function<uint16_t()>& reopen) {
     std::map<std::string, std::string> headers;
     if (!peer_authorization.empty()) headers[kAuthorizationHeader] = peer_authorization;
@@ -1682,7 +1682,7 @@ void relay_http(uint16_t port, const std::string& node_id, const std::string& pa
                 const auto reply = utils::HttpClient::get(url, headers, timeout, utils::HttpSecurityPolicy::TrustedLoopback);
                 res.status = reply.status_code;
                 res.set_content(reply.body, kJsonContentType);
-                return;
+                return true;
             }
             if (streamed) {
                 auto stream = std::make_shared<RelayStream>();
@@ -1694,12 +1694,12 @@ void relay_http(uint16_t port, const std::string& node_id, const std::string& pa
                     if (status < 200 || status >= 300) {
                         res.status = status;
                         res.set_content(reply, type.empty() ? kJsonContentType : type);
-                        return;
+                        return true;
                     }
                     res.set_chunked_content_provider(type.empty() ? kEventStreamContentType : type,
                         [stream](size_t, httplib::DataSink& sink) { return stream->pull(sink); },
                         [stream](bool) { stream->abandon(); });
-                    return;
+                    return true;
                 }
                 failure = relay_failure(0, stream->failure(), timeout);
             } else {
@@ -1707,7 +1707,7 @@ void relay_http(uint16_t port, const std::string& node_id, const std::string& pa
                 const auto type = reply.headers.find(kResponseContentTypeKey);
                 res.status = reply.status_code;
                 res.set_content(reply.body, type != reply.headers.end() ? type->second : kJsonContentType);
-                return;
+                return true;
             }
         } catch (const utils::HttpClientException& e) {
             failure = relay_failure(e.curl_code(), e.what(), timeout);
@@ -1716,7 +1716,7 @@ void relay_http(uint16_t port, const std::string& node_id, const std::string& pa
         }
         if (attempt >= kRelayRetryDelaysMs.size() || !relay_retryable(failure.detail)) {
             relay_failed(res, node_id, req.method, path, failure);
-            return;
+            return false;
         }
         LOG(INFO, kLogTag) << fill(kLogRelayRetry, {node_id, failure.detail, std::to_string(kRelayRetryDelaysMs[attempt])}) << std::endl;
         std::this_thread::sleep_for(std::chrono::milliseconds(kRelayRetryDelaysMs[attempt]));
@@ -3406,17 +3406,17 @@ void NexusManager::relay(const httplib::Request& req, httplib::Response& res) {
     relay_node(req.matches[1].str(), path, req, res, req.get_header_value(nexus_access::kPeerAuthorizationHeader), req.body);
 }
 
-void NexusManager::relay_node(const std::string& node, const std::string& path, const httplib::Request& req,
+bool NexusManager::relay_node(const std::string& node, const std::string& path, const httplib::Request& req,
                               httplib::Response& res, const std::string& peer_authorization, const std::string& body) {
     uint16_t port = 0;
     {
         std::lock_guard<std::mutex> session_lock(session_mutex_);
         {
             std::lock_guard<std::mutex> lock(mutex_);
-            if (!enabled_ || !session_) { reply_error(res, 409, kMsgTurnOnMesh); return; }
+            if (!enabled_ || !session_) { reply_error(res, 409, kMsgTurnOnMesh); return false; }
         }
         try { port = session_->relay_port(node); }
-        catch (const NexusError& e) { reply_error(res, e.status, e.what()); return; }
+        catch (const NexusError& e) { reply_error(res, e.status, e.what()); return false; }
     }
     const auto reopen = [this, node]() -> uint16_t {
         std::lock_guard<std::mutex> session_lock(session_mutex_);
@@ -3430,7 +3430,7 @@ void NexusManager::relay_node(const std::string& node, const std::string& path, 
             return 0;
         }
     };
-    nexus_access::relay_http(port, node, path, req, res, peer_authorization, body, reopen);
+    return nexus_access::relay_http(port, node, path, req, res, peer_authorization, body, reopen);
 }
 
 std::vector<std::string> NexusManager::mesh_peer_ids() const {
@@ -3461,14 +3461,14 @@ int NexusManager::peer_get(const std::string& node_id, const std::string& path, 
     req.path = path;
     req.target = path;
     httplib::Response res;
-    relay_node(node_id, path, req, res, own_peer_authorization(req), "");
+    if (!relay_node(node_id, path, req, res, own_peer_authorization(req), "")) { body.clear(); return 0; }
     body = res.body;
     return res.status;
 }
 
-void NexusManager::relay_to_peer(const std::string& node_id, const httplib::Request& req, const std::string& body,
+bool NexusManager::relay_to_peer(const std::string& node_id, const httplib::Request& req, const std::string& body,
                                  httplib::Response& res) {
-    relay_node(node_id, req.target, req, res, own_peer_authorization(req), body);
+    return relay_node(node_id, req.target, req, res, own_peer_authorization(req), body);
 }
 
 void NexusManager::register_routes(httplib::Server& server, NexusListener listener) {
