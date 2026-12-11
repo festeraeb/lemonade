@@ -65,6 +65,12 @@
     "hrx_bin": "builtin"
   },
   "max_loaded_models": 1,
+  "mesh_routing": {
+    "enabled": false,
+    "fast_link_rtt_ms": 2.0,
+    "poll_seconds": 10,
+    "queue_timeout_seconds": 30
+  },
   "model_catalogs": [],
   "models_dir": "auto",
   "moonshine": {

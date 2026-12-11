@@ -631,6 +631,22 @@ std::string RuntimeConfig::rocm_install_method() const {
     return get_string_opt("LEMONADE_ROCM_INSTALL_METHOD", {"rocm_install_method"}, "auto");
 }
 
+bool RuntimeConfig::mesh_routing_enabled() const {
+    return get_bool_opt(nullptr, {"mesh_routing", "enabled"}, false);
+}
+
+int RuntimeConfig::mesh_routing_poll_seconds() const {
+    return get_int_opt(nullptr, {"mesh_routing", "poll_seconds"}, 10);
+}
+
+int RuntimeConfig::mesh_routing_queue_timeout_seconds() const {
+    return get_int_opt(nullptr, {"mesh_routing", "queue_timeout_seconds"}, 30);
+}
+
+double RuntimeConfig::mesh_routing_fast_link_rtt_ms() const {
+    return get_double_opt(nullptr, {"mesh_routing", "fast_link_rtt_ms"}, 2.0);
+}
+
 bool RuntimeConfig::telemetry_enabled() const {
     return get_bool_opt(nullptr, {"telemetry", "enabled"}, false);
 }
@@ -1067,6 +1083,25 @@ void RuntimeConfig::validate(const std::string& key, const json& value) const {
         if (method != "auto" && method != "wheel" && method != "tarball") {
             throw std::invalid_argument(
                 "'rocm_install_method' must be 'auto', 'wheel', or 'tarball'");
+        }
+    } else if (key == "mesh_routing") {
+        if (!value.is_object()) {
+            throw std::invalid_argument("'mesh_routing' must be an object");
+        }
+        for (auto& [m_key, m_val] : value.items()) {
+            if (m_key == "enabled") {
+                if (!m_val.is_boolean()) throw std::invalid_argument("'mesh_routing.enabled' must be a boolean");
+            } else if (m_key == "poll_seconds" || m_key == "queue_timeout_seconds") {
+                if (!m_val.is_number_integer() || m_val.get<int>() <= 0) {
+                    throw std::invalid_argument("'mesh_routing." + m_key + "' must be an integer > 0");
+                }
+            } else if (m_key == "fast_link_rtt_ms") {
+                if (!m_val.is_number() || m_val.get<double>() <= 0.0) {
+                    throw std::invalid_argument("'mesh_routing.fast_link_rtt_ms' must be a number > 0");
+                }
+            } else {
+                throw std::invalid_argument("Unknown config key: 'mesh_routing." + m_key + "'");
+            }
         }
     } else if (key == "telemetry") {
         if (!value.is_object()) {

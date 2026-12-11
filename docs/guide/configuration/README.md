@@ -103,6 +103,12 @@ When `lemond` starts, effective configuration is resolved by deep-merging settin
     "hrx_bin": "builtin"
   },
   "max_loaded_models": 1,
+  "mesh_routing": {
+    "enabled": false,
+    "fast_link_rtt_ms": 2.0,
+    "poll_seconds": 10,
+    "queue_timeout_seconds": 30
+  },
   "model_catalogs": [],
   "models_dir": "auto",
   "moonshine": {
@@ -355,6 +361,17 @@ Changing `flm.runtime` leaves the installed build untouched. Updating `flm:npu` 
 | `wire_format` | `openai` or `anthropic`. Omitted when it is the default `openai`. |
 
 API keys for these providers are **not** stored in `config.json` — they live in `LEMONADE_<PROVIDER>_API_KEY` env vars (persistent) or `lemond` process memory via `POST /v1/cloud/auth` (ephemeral). Manage providers with `lemonade cloud install/uninstall/auth/list` rather than editing this section by hand.
+
+**mesh_routing** — Send a request for a model this server has not loaded to a mesh peer that has it loaded. Off by default, and used only on a server that is a mesh member:
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| `enabled` | bool | false | Poll the mesh peers' [`GET /v1/health`](../../api/lemonade.md#get-v1health) and route on a miss. |
+| `poll_seconds` | int | 10 | Seconds between polls. A peer that has not answered for 3 polls is ignored. |
+| `queue_timeout_seconds` | int | 30 | How long a request waits when every peer that has the model is busy, before it is served locally as without routing. |
+| `fast_link_rtt_ms` | number | 2 | A link whose median round-trip time is at or below this is labelled `fast`, otherwise `slow`. The label is only reported. |
+
+A request that itself arrived from a mesh peer is never sent on. The reply names the serving peer in the `X-Lemonade-Served-By` header. [`GET /v1/mesh/routes`](../../api/lemonade.md#get-v1meshroutes) shows what the server knows about its peers.
 
 **model_catalogs** — Extra model registries. Array, one object per catalog. A file is read on every rebuild; a fetched document answers from its cached body for a minute after a fetch, so a rebuild caused by a local event (a pull, a delete, a file in the scan directory) costs no round trip. Changing `model_catalogs` asks every origin again:
 
