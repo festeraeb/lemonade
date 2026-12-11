@@ -864,7 +864,6 @@
       "status": 200,
       "content_type": "application/json",
       "body": {
-        "persisted": true,
         "status": "success",
         "updated": {
           "log_level": "info"
@@ -1334,22 +1333,24 @@
           {
             "backend_alive": true,
             "backend_health": "ready",
-            "backend_url": "http://127.0.0.1:8005/v1",
+            "backend_url": "http://127.0.0.1:8002/v1",
             "checkpoint": "nomic-ai/nomic-embed-text-v1-GGUF:Q4_K_S",
             "device": "gpu",
             "is_busy": false,
             "is_streaming": false,
-            "last_use": 74815978,
+            "last_use": 1066013033,
             "launch_command": [
-              "~/.cache/lemonade/bin/llamacpp/vulkan/llama-server",
+              "~/.cache/lemonade\\bin\\llamacpp\\vulkan\\llama-server.exe",
               "-m",
-              "~/.cache/huggingface/hub/models--nomic-ai--nomic-embed-text-v1-GGUF/snapshots/90c80ac5c2a0d13de9a36cf1dec39f34acee54a8/nomic-embed-text-v1.Q4_K_S.gguf",
+              "~\\.cache\\huggingface\\hub/models--nomic-ai--nomic-embed-text-v1-GGUF\\snapshots\\90c80ac5c2a0d13de9a36cf1dec39f34acee54a8\\nomic-embed-text-v1.Q4_K_S.gguf",
               "--ctx-size",
               "8192",
               "--port",
-              "8005",
+              "8002",
               "--jinja",
               "--metrics",
+              "-lv",
+              "4",
               "--embeddings",
               "--parallel",
               "1"
@@ -1357,7 +1358,7 @@
             "loaded": true,
             "max_context_window": 2048,
             "model_name": "nomic-embed-text-v1-GGUF",
-            "pid": 1283552,
+            "pid": 7928,
             "pinned": false,
             "recipe": "llamacpp",
             "recipe_options": {
@@ -1373,22 +1374,24 @@
           {
             "backend_alive": true,
             "backend_health": "ready",
-            "backend_url": "http://127.0.0.1:8007/v1",
+            "backend_url": "http://127.0.0.1:8001/v1",
             "checkpoint": "unsloth/Qwen3-0.6B-GGUF:Q4_0",
             "device": "gpu",
             "is_busy": false,
             "is_streaming": false,
-            "last_use": 74834150,
+            "last_use": 1066022295,
             "launch_command": [
-              "~/.cache/lemonade/bin/llamacpp/vulkan/llama-server",
+              "~/.cache/lemonade\\bin\\llamacpp\\vulkan\\llama-server.exe",
               "-m",
-              "~/.cache/huggingface/hub/models--unsloth--Qwen3-0.6B-GGUF/snapshots/50968a4468ef4233ed78cd7c3de230dd1d61a56b/Qwen3-0.6B-Q4_0.gguf",
+              "~\\.cache\\huggingface\\hub/models--unsloth--Qwen3-0.6B-GGUF\\snapshots\\50968a4468ef4233ed78cd7c3de230dd1d61a56b\\Qwen3-0.6B-Q4_0.gguf",
               "--ctx-size",
               "40960",
               "--port",
-              "8007",
+              "8001",
               "--jinja",
               "--metrics",
+              "-lv",
+              "4",
               "--temp",
               "0.6",
               "--top-p",
@@ -1405,7 +1408,7 @@
             "loaded": true,
             "max_context_window": 40960,
             "model_name": "Qwen3-0.6B-GGUF",
-            "pid": 1284130,
+            "pid": 20364,
             "pinned": false,
             "recipe": "llamacpp",
             "recipe_options": {
@@ -1434,7 +1437,7 @@
           "status": "idle",
           "sync_id": 0
         },
-        "models_generation": 5,
+        "models_generation": 4,
         "pinned_helper_models": {
           "classification": 0,
           "embedding": 0,
@@ -1455,11 +1458,14 @@
         },
         "status": "ok",
         "telemetry": {
-          "enabled": false
+          "enabled": false,
+          "usage_log": {
+            "enabled": false
+          }
         },
         "update_check_done": true,
-        "version": "2026.47.0~1769.72f32ebd",
-        "websocket_port": 9001
+        "version": "2026.51.0~1892.baf2515c",
+        "websocket_port": 9000
       }
     }
   },
@@ -1939,8 +1945,8 @@
       "path": "/v1/models/register",
       "query": {},
       "json": {
-        "model_name": "user.Phi-4-Mini-GGUF",
         "checkpoint": "unsloth/Phi-4-mini-instruct-GGUF:Q3_K_M",
+        "model_name": "user.Phi-4-Mini-GGUF",
         "recipe": "llamacpp"
       },
       "form": {},
@@ -1979,8 +1985,8 @@
           "registry_source": "huggingface",
           "source": "huggingface",
           "suggested": true,
-          "type": "llm",
-          "update_available": false
+          "update_available": false,
+          "user_registered": true
         },
         "model_name": "Phi-4-Mini-GGUF",
         "status": "success"
@@ -9611,7 +9617,7 @@
             "source": "huggingface",
             "suggested": false,
             "update_available": false,
-            "type": "classification"
+            "user_registered": false
           },
           {
             "checkpoint": "unsloth/Qwen3-0.6B-GGUF:Q4_0",
@@ -9646,7 +9652,7 @@
             "source": "huggingface",
             "suggested": true,
             "update_available": false,
-            "type": "llm"
+            "user_registered": false
           },
           {
             "checkpoint": "unsloth/Qwen3-0.6B-GGUF:Qwen3-0.6B-Q4_0.gguf",
@@ -9681,7 +9687,7 @@
             "source": "huggingface",
             "suggested": true,
             "update_available": false,
-            "type": "llm"
+            "user_registered": false
           },
           {
             "checkpoint": "amd/realesrgan-x4plus:RealESRGAN_x4plus.pth",
@@ -9713,7 +9719,7 @@
             "source": "huggingface",
             "suggested": true,
             "update_available": false,
-            "type": "image"
+            "user_registered": false
           },
           {
             "checkpoint": "stabilityai/sd-turbo:sd_turbo.safetensors",
@@ -9751,7 +9757,7 @@
             "source": "huggingface",
             "suggested": true,
             "update_available": false,
-            "type": "image"
+            "user_registered": false
           },
           {
             "checkpoint": "ilintar/trellis2-gguf",
@@ -9782,7 +9788,7 @@
             "source": "huggingface",
             "suggested": true,
             "update_available": false,
-            "type": "mesh"
+            "user_registered": false
           },
           {
             "checkpoint": "ilintar/thinksound-gguf",
@@ -9813,7 +9819,7 @@
             "source": "huggingface",
             "suggested": true,
             "update_available": false,
-            "type": "audio-generation"
+            "user_registered": false
           },
           {
             "checkpoint": "ggerganov/whisper.cpp:ggml-tiny.bin",
@@ -9853,7 +9859,7 @@
             "source": "huggingface",
             "suggested": true,
             "update_available": false,
-            "type": "transcription"
+            "user_registered": false
           },
           {
             "checkpoint": "mradermacher/jina-reranker-v1-tiny-en-GGUF:Q8_0",
@@ -9886,7 +9892,7 @@
             "source": "huggingface",
             "suggested": false,
             "update_available": false,
-            "type": "reranking"
+            "user_registered": false
           },
           {
             "checkpoint": "mikkoph/kokoro-onnx",
@@ -9917,7 +9923,7 @@
             "source": "huggingface",
             "suggested": true,
             "update_available": false,
-            "type": "tts"
+            "user_registered": false
           },
           {
             "checkpoint": "nomic-ai/nomic-embed-text-v1-GGUF:Q4_K_S",
@@ -9950,7 +9956,7 @@
             "source": "huggingface",
             "suggested": true,
             "update_available": false,
-            "type": "embedding"
+            "user_registered": false
           }
         ],
         "object": "list"
@@ -10003,8 +10009,8 @@
         "size": 0.356,
         "source": "huggingface",
         "suggested": true,
-        "type": "llm",
-        "update_available": false
+        "update_available": false,
+        "user_registered": false
       }
     }
   },

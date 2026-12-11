@@ -1299,6 +1299,11 @@ void RuntimeConfig::validate_backend(const std::string& backend, const std::stri
                 "coexist_by_type, exclusive_host, unmetered (or \"\" for the backend default)");
         }
     }
+    else if (backend == "flm" && key == "runtime") {
+        if (!value.is_string() || (value != "xrt" && value != "hrx")) {
+            throw std::invalid_argument("'flm.runtime' must be 'xrt' or 'hrx'");
+        }
+    }
     else if (key == "prefer_system") {
         if (!value.is_boolean()) {
             throw std::invalid_argument("'" + backend + "." + key + "' must be a boolean");
