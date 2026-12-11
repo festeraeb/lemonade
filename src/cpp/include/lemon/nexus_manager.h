@@ -269,8 +269,9 @@ public:
     /// peer cannot be reached.
     int peer_get(const std::string& node_id, const std::string& path, std::string& body);
     /// Sends `req` to a mesh peer through the relay as /nexus/relay/<node>/ does.
-    /// `body` replaces the request body. The peer's key comes from the request's
-    /// X-Lemonade-Peer-Authorization header, else from this server's own API key.
+    /// `body` replaces the request body. Only the request's X-Lemonade-Peer-Authorization
+    /// header is passed on; this server's own API key is never sent. The peer authorizes the
+    /// request by this server's mesh identity.
     /// Returns false when the relay itself failed; `res` then holds the relay's error.
     bool relay_to_peer(const std::string& node_id, const httplib::Request& req, const std::string& body,
                        httplib::Response& res);

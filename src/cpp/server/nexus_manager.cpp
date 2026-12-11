@@ -14,7 +14,6 @@
 #include <array>
 #include <chrono>
 #include <cctype>
-#include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -3448,10 +3447,7 @@ std::vector<std::string> NexusManager::mesh_peer_ids() const {
 
 namespace {
 std::string own_peer_authorization(const httplib::Request& req) {
-    auto header = req.get_header_value(nexus_access::kPeerAuthorizationHeader);
-    if (!header.empty()) return header;
-    const char* key = std::getenv("LEMONADE_API_KEY");
-    return key && *key ? std::string("Bearer ") + key : std::string();
+    return req.get_header_value(nexus_access::kPeerAuthorizationHeader);
 }
 }
 

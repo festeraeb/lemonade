@@ -371,7 +371,7 @@ API keys for these providers are **not** stored in `config.json` — they live i
 | `queue_timeout_seconds` | int | 30 | How long a request waits when every peer that has the model is busy, before it is served locally as without routing. |
 | `fast_link_rtt_ms` | number | 2 | A link whose median round-trip time is at or below this is labelled `fast`, otherwise `slow`. The label is only reported. |
 
-A request that itself arrived from a mesh peer is never sent on. The reply names the serving peer in the `X-Lemonade-Served-By` header. [`GET /v1/mesh/routes`](../../api/lemonade.md#get-v1meshroutes) shows what the server knows about its peers.
+A request that itself arrived from a mesh peer is never sent on. Polls and relayed requests reach the peer's mesh ingress and are authorized by this server's Nexus identity: the device needs `connect_private` and `svc:inference` on the peer. No API key is sent; a client's `X-Lemonade-Peer-Authorization` header is passed through unchanged. The reply names the serving peer in the `X-Lemonade-Served-By` header. [`GET /v1/mesh/routes`](../../api/lemonade.md#get-v1meshroutes) shows what the server knows about its peers.
 
 **model_catalogs** — Extra model registries. Array, one object per catalog. A file is read on every rebuild; a fetched document answers from its cached body for a minute after a fetch, so a rebuild caused by a local event (a pull, a delete, a file in the scan directory) costs no round trip. Changing `model_catalogs` asks every origin again:
 
