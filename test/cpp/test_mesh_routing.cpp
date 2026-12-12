@@ -90,6 +90,21 @@ int main() {
         check(ties.pick("A", t0, kPoll).node_id == "a", "pick: equal rtt falls back to node id");
     }
 
+    // A busy flag read while our own request ran does not hold the next one
+    {
+        PeerDirectory dir;
+        dir.record_success("n1", {model("A", true)}, 3.0, t0);
+        check(dir.pick("A", t0 + 1s, kPoll).kind == Pick::Kind::AllBusy, "own relay: a busy peer is busy before any relay of ours");
+        dir.record_relay_end("n1", t0 + 1s);
+        check(dir.pick("A", t0 + 1s, kPoll).kind == Pick::Kind::Found,
+              "own relay: busy read before our relay ended is ignored");
+        dir.record_success("n1", {model("A", true)}, 3.0, t0 + 2s);
+        check(dir.pick("A", t0 + 2s, kPoll).kind == Pick::Kind::AllBusy,
+              "own relay: busy read after our relay ended counts again");
+        dir.record_relay_end("unknown", t0 + 3s);
+        check(dir.snapshot().size() == 1, "own relay: an unknown peer is not added");
+    }
+
     // Stale peers
     {
         PeerDirectory dir;

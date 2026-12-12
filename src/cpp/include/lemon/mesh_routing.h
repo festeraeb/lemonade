@@ -61,10 +61,16 @@ struct PeerEntry {
     bool seen = false;
     int missed = 0;
     bool relay_failed = false;  // cleared by the next successful poll
+    // When a relay of ours to this peer last finished. A busy flag read by a poll that ended
+    // before this describes our own finished request, so it is not trusted.
+    Clock::time_point last_relay_end{};
+    bool relayed = false;
 
     double rtt_ms() const;  // median of the window
     bool stale(Clock::time_point now, int poll_seconds) const;
     const PeerModel* find(const std::string& model) const;
+    // The peer's busy flag for a model, ignoring one that a poll read before our last relay ended.
+    bool busy(const PeerModel& model) const;
 };
 
 struct Pick {
@@ -96,6 +102,8 @@ public:
     void record_miss(const std::string& node_id);
     // A relay to the peer failed: it is skipped until its next successful poll.
     void record_relay_failure(const std::string& node_id);
+    // A relay to the peer finished: busy flags polled before `now` no longer count.
+    void record_relay_end(const std::string& node_id, Clock::time_point now);
     // Drops peers that are no longer members.
     void keep_only(const std::vector<std::string>& node_ids);
     std::vector<PeerEntry> snapshot() const;

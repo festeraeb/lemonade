@@ -81,6 +81,11 @@ const PeerModel* PeerEntry::find(const std::string& model) const {
     return nullptr;
 }
 
+bool PeerEntry::busy(const PeerModel& model) const {
+    if (!model.busy) return false;
+    return !(relayed && last_relay_end >= last_seen);
+}
+
 Pick pick_peer(const std::vector<PeerEntry>& peers, const std::string& model, Clock::time_point now,
                int poll_seconds) {
     Pick result;
@@ -90,7 +95,7 @@ Pick pick_peer(const std::vector<PeerEntry>& peers, const std::string& model, Cl
         const PeerModel* loaded = peer.find(model);
         if (!loaded) continue;
         if (result.kind == Pick::Kind::None) result.kind = Pick::Kind::AllBusy;
-        if (loaded->busy) continue;
+        if (peer.busy(*loaded)) continue;
         if (!best || peer.rtt_ms() < best->rtt_ms() ||
             (peer.rtt_ms() == best->rtt_ms() && peer.node_id < best->node_id)) {
             best = &peer;
@@ -147,6 +152,14 @@ void PeerDirectory::record_relay_failure(const std::string& node_id) {
     std::lock_guard<std::mutex> lock(mutex_);
     auto it = peers_.find(node_id);
     if (it != peers_.end()) it->second.relay_failed = true;
+}
+
+void PeerDirectory::record_relay_end(const std::string& node_id, Clock::time_point now) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    auto it = peers_.find(node_id);
+    if (it == peers_.end()) return;
+    it->second.last_relay_end = now;
+    it->second.relayed = true;
 }
 
 void PeerDirectory::keep_only(const std::vector<std::string>& node_ids) {
@@ -286,6 +299,7 @@ bool MeshRouter::try_relay(const std::string& model, const httplib::Request& req
             return false;
         }
     }
+    directory_.record_relay_end(chosen.node_id, Clock::now());
     res.set_header("X-Lemonade-Served-By", chosen.node_id);
     return true;
 }
