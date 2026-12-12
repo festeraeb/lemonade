@@ -1892,6 +1892,7 @@
       "content_type": "application/json",
       "body": {
         "config": {
+          "dead_peer_timeout_seconds": 5,
           "enabled": false,
           "fast_link_rtt_ms": 2.0,
           "poll_seconds": 10,

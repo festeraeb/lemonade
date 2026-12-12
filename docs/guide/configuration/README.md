@@ -104,6 +104,7 @@ When `lemond` starts, effective configuration is resolved by deep-merging settin
   },
   "max_loaded_models": 1,
   "mesh_routing": {
+    "dead_peer_timeout_seconds": 5,
     "enabled": false,
     "fast_link_rtt_ms": 2.0,
     "poll_seconds": 10,
@@ -369,6 +370,7 @@ API keys for these providers are **not** stored in `config.json` — they live i
 | `enabled` | bool | false | Poll the mesh peers' [`GET /v1/health`](../../api/lemonade.md#get-v1health) and route on a miss. |
 | `poll_seconds` | int | 10 | Seconds between polls. A peer that has not answered for 3 polls is ignored. |
 | `queue_timeout_seconds` | int | 30 | How long a request waits when every peer that has the model is busy, before it is served locally as without routing. |
+| `dead_peer_timeout_seconds` | int | 5 | Before a request is sent to a peer, the server asks the peer's health over the same mesh path and waits this long for any answer. No answer: the peer is skipped until its next good poll and the request is served locally. A peer that answers is then waited for as long as the model needs for its first token. |
 | `fast_link_rtt_ms` | number | 2 | A link whose median round-trip time is at or below this is labelled `fast`, otherwise `slow`. The label is only reported. |
 
 A request that itself arrived from a mesh peer is never sent on. Polls and relayed requests reach the peer's mesh ingress and are authorized by this server's Nexus identity: the device needs `connect_private` and `svc:inference` on the peer. No API key is sent; a client's `X-Lemonade-Peer-Authorization` header is passed through unchanged. The reply names the serving peer in the `X-Lemonade-Served-By` header. [`GET /v1/mesh/routes`](../../api/lemonade.md#get-v1meshroutes) shows what the server knows about its peers.

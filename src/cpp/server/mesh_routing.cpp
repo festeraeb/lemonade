@@ -26,6 +26,7 @@ Settings settings_from(const RuntimeConfig& config) {
     s.enabled = config.mesh_routing_enabled();
     s.poll_seconds = std::max(1, config.mesh_routing_poll_seconds());
     s.queue_timeout_seconds = std::max(0, config.mesh_routing_queue_timeout_seconds());
+    s.dead_peer_timeout_seconds = std::max(0, config.mesh_routing_dead_peer_timeout_seconds());
     s.fast_link_rtt_ms = config.mesh_routing_fast_link_rtt_ms();
     return s;
 }
@@ -211,6 +212,7 @@ json PeerDirectory::to_json(const Settings& settings, Clock::time_point now) con
     }
     return {{"config", {{"enabled", settings.enabled}, {"poll_seconds", settings.poll_seconds},
                         {"queue_timeout_seconds", settings.queue_timeout_seconds},
+                        {"dead_peer_timeout_seconds", settings.dead_peer_timeout_seconds},
                         {"fast_link_rtt_ms", settings.fast_link_rtt_ms}}},
             {"peers", std::move(peers)}};
 }
@@ -287,7 +289,7 @@ bool MeshRouter::try_relay(const std::string& model, const httplib::Request& req
     }
     if (chosen.kind != Pick::Kind::Found) return false;
     LOG(INFO, "MeshRouting") << "Sending " << model << " request to peer " << chosen.node_id << std::endl;
-    if (!hooks_.relay(chosen.node_id, req, body, res)) {
+    if (!hooks_.relay(chosen.node_id, req, body, res, settings.dead_peer_timeout_seconds)) {
         // The relay failed before any reply began, so nothing has reached the client.
         if (fall_back_to_local(true, false)) {
             LOG(WARNING, "MeshRouting") << "Relay to peer " << chosen.node_id << " failed; serving " << model

@@ -1,4 +1,6 @@
+#include <atomic>
 #include <chrono>
+#include <thread>
 #include <cstdio>
 #include <string>
 #include <vector>
@@ -201,18 +203,60 @@ int main() {
     {
         lemon::RuntimeConfig defaults(json{{"config_version", 2}});
         const auto s = settings_from(defaults);
-        check(!s.enabled && s.poll_seconds == 10 && s.queue_timeout_seconds == 30 && s.fast_link_rtt_ms == 2.0,
-              "config: defaults are off, 10 s, 30 s, 2 ms");
+        check(!s.enabled && s.poll_seconds == 10 && s.queue_timeout_seconds == 30 && s.fast_link_rtt_ms == 2.0 &&
+                  s.dead_peer_timeout_seconds == 5,
+              "config: defaults are off, 10 s, 30 s, 2 ms, 5 s");
         lemon::RuntimeConfig cfg(json{{"config_version", 2}});
         cfg.set(json{{"mesh_routing", {{"enabled", true}, {"poll_seconds", 3}}}});
         const auto t = settings_from(cfg);
         check(t.enabled && t.poll_seconds == 3 && t.queue_timeout_seconds == 30, "config: set keys apply, the rest keep defaults");
+        cfg.set(json{{"mesh_routing", {{"enabled", false}}}});
+        const auto u = settings_from(cfg);
+        check(!u.enabled && u.poll_seconds == 3, "config: a later partial set keeps the keys set before");
+        cfg.set(json{{"mesh_routing", {{"dead_peer_timeout_seconds", 8}}}});
+        const auto v = settings_from(cfg);
+        check(v.dead_peer_timeout_seconds == 8 && v.poll_seconds == 3 && !v.enabled, "config: dead_peer_timeout_seconds applies alone");
         bool refused = false;
+        try { cfg.set(json{{"mesh_routing", {{"dead_peer_timeout_seconds", 0}}}}); } catch (const std::invalid_argument&) { refused = true; }
+        check(refused, "config: dead_peer_timeout_seconds 0 is refused");
+        refused = false;
         try { cfg.set(json{{"mesh_routing", {{"poll_seconds", 0}}}}); } catch (const std::invalid_argument&) { refused = true; }
         check(refused, "config: poll_seconds 0 is refused");
         refused = false;
         try { cfg.set(json{{"mesh_routing", {{"nope", 1}}}}); } catch (const std::invalid_argument&) { refused = true; }
         check(refused, "config: an unknown mesh_routing key is refused");
+    }
+
+    // A relay that fails its probe is served locally, with the configured probe time passed on
+    {
+        lemon::RuntimeConfig cfg(json{{"config_version", 2},
+                                      {"mesh_routing", {{"enabled", true}, {"poll_seconds", 1}, {"dead_peer_timeout_seconds", 7}}}});
+        std::atomic<int> probe_seen{-1};
+        std::atomic<int> relays{0};
+        Hooks hooks;
+        hooks.peer_ids = [] { return std::vector<std::string>{"n1"}; };
+        std::atomic<int> polls{0};
+        hooks.peer_get = [&polls](const std::string&, const std::string&, std::string& body) {
+            if (polls++ > 0) return 0;  // later polls miss, so only the failed relay can change the peer
+            body = R"({"all_models_loaded":[{"model_name":"A","is_busy":false,"status":"ready"}]})";
+            return 200;
+        };
+        hooks.relay = [&](const std::string&, const httplib::Request&, const std::string&, httplib::Response&, int probe) {
+            probe_seen = probe;
+            ++relays;
+            return false;
+        };
+        hooks.loaded_locally = [](const std::string&) { return false; };
+        MeshRouter router(cfg, hooks);
+        for (int i = 0; i < 50 && router.routes_json()["peers"].empty(); ++i) std::this_thread::sleep_for(100ms);
+        for (int i = 0; i < 50 && router.routes_json()["peers"][0]["models"].empty(); ++i) std::this_thread::sleep_for(100ms);
+        httplib::Request req;
+        httplib::Response res;
+        const bool served = router.try_relay("A", req, "{}", res);
+        check(!served && relays == 1 && probe_seen == 7, "probe: a failed relay is served locally and got the configured probe time");
+        httplib::Response res2;
+        check(!router.try_relay("A", req, "{}", res2) && relays == 1, "probe: the failed peer is skipped until its next good poll");
+        router.stop();
     }
 
     return test_helpers::report_results("mesh routing");

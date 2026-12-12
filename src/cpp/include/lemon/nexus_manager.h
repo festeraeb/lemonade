@@ -273,8 +273,11 @@ public:
     /// header is passed on; this server's own API key is never sent. The peer authorizes the
     /// request by this server's mesh identity.
     /// Returns false when the relay itself failed; `res` then holds the relay's error.
+    /// With `probe_seconds` > 0 the peer's health is asked first, once, over the same mesh
+    /// path; no HTTP answer within that time fails the relay at once, without the retries
+    /// and the bridge repair. A peer that answers is then waited for as long as it needs.
     bool relay_to_peer(const std::string& node_id, const httplib::Request& req, const std::string& body,
-                       httplib::Response& res);
+                       httplib::Response& res, int probe_seconds = 0);
     bool enable(std::string& error);
     void disable();
 private:
@@ -289,7 +292,7 @@ private:
                 const std::string& controller_url = {});
     void relay(const httplib::Request& req, httplib::Response& res);
     bool relay_node(const std::string& node, const std::string& path, const httplib::Request& req, httplib::Response& res,
-                    const std::string& peer_authorization, const std::string& body);
+                    const std::string& peer_authorization, const std::string& body, int probe_seconds = 0);
     std::pair<int, json> control(nexus_access::Operation operation, const std::string& method, const std::string& node_id,
                                  const json& body, const std::string& caller_key = "");
     // Headless setup (nexus_access::setup_code_pending), mutex_ held: the code in

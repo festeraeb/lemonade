@@ -2234,6 +2234,7 @@ This endpoint does not take any parameters.
 ```json
 {
   "config": {
+    "dead_peer_timeout_seconds": 5,
     "enabled": false,
     "fast_link_rtt_ms": 2.0,
     "poll_seconds": 10,
@@ -2249,6 +2250,7 @@ This endpoint does not take any parameters.
   - `enabled`
   - `poll_seconds`
   - `queue_timeout_seconds`
+  - `dead_peer_timeout_seconds`
   - `fast_link_rtt_ms`
 - `peers`
   - `node_id` - The peer's mesh node id.

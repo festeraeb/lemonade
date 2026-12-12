@@ -643,6 +643,10 @@ int RuntimeConfig::mesh_routing_queue_timeout_seconds() const {
     return get_int_opt(nullptr, {"mesh_routing", "queue_timeout_seconds"}, 30);
 }
 
+int RuntimeConfig::mesh_routing_dead_peer_timeout_seconds() const {
+    return get_int_opt(nullptr, {"mesh_routing", "dead_peer_timeout_seconds"}, 5);
+}
+
 double RuntimeConfig::mesh_routing_fast_link_rtt_ms() const {
     return get_double_opt(nullptr, {"mesh_routing", "fast_link_rtt_ms"}, 2.0);
 }
@@ -1091,7 +1095,7 @@ void RuntimeConfig::validate(const std::string& key, const json& value) const {
         for (auto& [m_key, m_val] : value.items()) {
             if (m_key == "enabled") {
                 if (!m_val.is_boolean()) throw std::invalid_argument("'mesh_routing.enabled' must be a boolean");
-            } else if (m_key == "poll_seconds" || m_key == "queue_timeout_seconds") {
+            } else if (m_key == "poll_seconds" || m_key == "queue_timeout_seconds" || m_key == "dead_peer_timeout_seconds") {
                 if (!m_val.is_number_integer() || m_val.get<int>() <= 0) {
                     throw std::invalid_argument("'mesh_routing." + m_key + "' must be an integer > 0");
                 }
@@ -1384,6 +1388,15 @@ void RuntimeConfig::apply_changes(const json& changes, json& applied_diff) {
                     if (!applied_diff.contains(key)) {
                         applied_diff[key] = json::object();
                     }
+                    applied_diff[key][sub_key] = sub_value;
+                }
+            }
+        } else if (key == "mesh_routing" && value.is_object()) {
+            // A partial change keeps the sibling keys, as for the backend sections.
+            if (!config_.contains(key) || !config_[key].is_object()) config_[key] = json::object();
+            for (auto& [sub_key, sub_value] : value.items()) {
+                if (!config_[key].contains(sub_key) || config_[key][sub_key] != sub_value) {
+                    config_[key][sub_key] = sub_value;
                     applied_diff[key][sub_key] = sub_value;
                 }
             }

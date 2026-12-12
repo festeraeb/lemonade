@@ -32,6 +32,7 @@ public:
                     "enabled": {"type": "boolean"},
                     "poll_seconds": {"type": "integer"},
                     "queue_timeout_seconds": {"type": "integer"},
+                    "dead_peer_timeout_seconds": {"type": "integer"},
                     "fast_link_rtt_ms": {"type": "number"}
                 }},
                 "peers": {"type": "array", "items": {"type": "object", "properties": {

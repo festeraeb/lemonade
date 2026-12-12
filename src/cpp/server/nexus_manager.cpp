@@ -235,6 +235,8 @@ constexpr const char* kLogCatalogRegistered = "Registered route catalog version 
 constexpr const char* kLogRelayFailed = "Relay to {} failed: {} {}: {}";
 constexpr const char* kLogRelayRetry = "Relay to {} found no answer ({}); trying again in {} ms";
 constexpr const char* kLogRelayNewBridge = "Relay to {} continues over a new mesh bridge";
+constexpr const char* kLogRelayProbeFailed = "Relay to {}: no answer to the health probe within {} s ({})";
+constexpr const char* kRelayProbePath = "/api/v1/health";
 constexpr const char* kLogBridgeReplaceFailed = "Cannot replace the mesh bridge to {}: {}";
 constexpr const char* kLogSdkLogNotRouted = "Cannot route the Nexus SDK log to the server log; it stays on stdout";
 constexpr const char* kLogNoCatalog = "Route policy is unavailable: no route catalog";
@@ -3406,7 +3408,8 @@ void NexusManager::relay(const httplib::Request& req, httplib::Response& res) {
 }
 
 bool NexusManager::relay_node(const std::string& node, const std::string& path, const httplib::Request& req,
-                              httplib::Response& res, const std::string& peer_authorization, const std::string& body) {
+                              httplib::Response& res, const std::string& peer_authorization, const std::string& body,
+                              int probe_seconds) {
     uint16_t port = 0;
     {
         std::lock_guard<std::mutex> session_lock(session_mutex_);
@@ -3416,6 +3419,20 @@ bool NexusManager::relay_node(const std::string& node, const std::string& path, 
         }
         try { port = session_->relay_port(node); }
         catch (const NexusError& e) { reply_error(res, e.status, e.what()); return false; }
+    }
+    if (probe_seconds > 0) {
+        // The local bridge accepts at once whether or not the peer is there, so a gone peer
+        // shows only as silence. Any HTTP answer, whatever its status, proves the path.
+        std::map<std::string, std::string> probe_headers;
+        if (!peer_authorization.empty()) probe_headers[kAuthorizationHeader] = peer_authorization;
+        try {
+            utils::HttpClient::get(nexus_user_key::loopback_url(port) + kRelayProbePath, probe_headers, probe_seconds,
+                                   utils::HttpSecurityPolicy::TrustedLoopback);
+        } catch (const std::exception& e) {
+            LOG(WARNING, kLogTag) << fill(kLogRelayProbeFailed, {node, std::to_string(probe_seconds), e.what()}) << std::endl;
+            reply_error(res, 502, kMsgRelayUnreachable);
+            return false;
+        }
     }
     const auto reopen = [this, node]() -> uint16_t {
         std::lock_guard<std::mutex> session_lock(session_mutex_);
@@ -3463,8 +3480,8 @@ int NexusManager::peer_get(const std::string& node_id, const std::string& path, 
 }
 
 bool NexusManager::relay_to_peer(const std::string& node_id, const httplib::Request& req, const std::string& body,
-                                 httplib::Response& res) {
-    return relay_node(node_id, req.target, req, res, own_peer_authorization(req), body);
+                                 httplib::Response& res, int probe_seconds) {
+    return relay_node(node_id, req.target, req, res, own_peer_authorization(req), body, probe_seconds);
 }
 
 void NexusManager::register_routes(httplib::Server& server, NexusListener listener) {

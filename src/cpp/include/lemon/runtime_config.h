@@ -67,6 +67,7 @@ public:
     bool mesh_routing_enabled() const;
     int mesh_routing_poll_seconds() const;
     int mesh_routing_queue_timeout_seconds() const;
+    int mesh_routing_dead_peer_timeout_seconds() const;
     double mesh_routing_fast_link_rtt_ms() const;
     bool telemetry_enabled() const;
     bool telemetry_hide_inputs() const;

@@ -30,6 +30,7 @@ struct Settings {
     bool enabled = false;
     int poll_seconds = 10;
     int queue_timeout_seconds = 30;
+    int dead_peer_timeout_seconds = 5;
     double fast_link_rtt_ms = 2.0;
 };
 
@@ -119,10 +120,12 @@ struct Hooks {
     std::function<std::vector<std::string>()> peer_ids;  // empty when not a mesh member
     // GET `path` on a peer through the mesh relay; returns the HTTP status (0 when unreachable).
     std::function<int(const std::string& node_id, const std::string& path, std::string& body)> peer_get;
-    // Sends the request whole to a peer through the mesh relay.
-    // Returns false when the relay itself failed before any reply began.
+    // Sends the request whole to a peer through the mesh relay. First asks the peer's health
+    // within `probe_seconds` (0: no probe) so that a gone peer is found at once; a live peer
+    // that is slow to answer the request itself is waited for as before.
+    // Returns false when the probe or the relay failed before any reply began.
     std::function<bool(const std::string& node_id, const httplib::Request& req, const std::string& body,
-                       httplib::Response& res)> relay;
+                       httplib::Response& res, int probe_seconds)> relay;
     std::function<bool(const std::string& model)> loaded_locally;
 };
 
