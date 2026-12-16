@@ -1995,7 +1995,7 @@ const ModelConfigurationTab: React.FC<{
     });
     setNotice(t('GPU {device} is not available on {server}. Using automatic selection; Save to keep this.', {
       device: stale.map(key => recipeDraft[String(key)]).join(', '),
-      server: serverLabel(serverId),
+      server: serverLabel(serverUrl),
     }));
   });
 
@@ -2067,7 +2067,7 @@ const ModelConfigurationTab: React.FC<{
             <option value="">{deviceOptionLabel(activeDevice, info, runtimeDevices, t('not on this server'))}</option>
             {options.map(opt => <option key={opt} value={opt}>{deviceOptionLabel(opt, info, runtimeDevices, t('not on this server'))}</option>)}
           </select>
-          <small>{t('GPUs on {server}', { server: serverLabel(serverId) })}</small>
+          <small>{t('GPUs on {server}', { server: serverLabel(serverUrl) })}</small>
         </label>
       );
     }
