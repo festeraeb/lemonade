@@ -9,7 +9,7 @@
       "anchor": "^struct BackendDescriptor\\b",
       "kind": "block",
       "used_for": "adapter.h fills BackendDescriptor field by field, in order",
-      "fingerprint": "4c6c03914616fa36"
+      "fingerprint": "b89be9adcf0c6386"
     },
     {
       "id": "slot-policy",
@@ -33,7 +33,7 @@
       "anchor": "^struct ProcessOutput\\b",
       "kind": "block",
       "used_for": "whether the engine's output goes to lemond's log",
-      "fingerprint": "9711295cb0f62393"
+      "fingerprint": "25c738d3b95fafd2"
     },
     {
       "id": "native-process",
@@ -338,7 +338,7 @@
       "anchor": "^\\s*static int run_process_with_output\\(",
       "kind": "decl",
       "used_for": "runs the spec's prepare step: argv without a shell, output line by line to the log, a timeout",
-      "fingerprint": "39de24f420bc34be"
+      "fingerprint": "c8e7f2fb8160311a"
     },
     {
       "id": "configuration-exception",

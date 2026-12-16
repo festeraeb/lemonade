@@ -129,7 +129,7 @@ A spec may list the models it serves. lemond offers them at startup with recipe 
 - A malformed entry is skipped with a log line that names the spec and the field. A spec that is not valid JSON costs only its own models.
 - A declared name never replaces a built-in model or a registration with the same name; it is skipped with a log line. Names may not start with `user.`, `extra.` or `builtin.`.
 
-The models come from a catalog source, `backend_declared`, listed after registrations. It asks each backend's `BackendOps::declared_models()`; only the adapter answers.
+The models come from a catalog source, `discovered:declared`, listed after registrations. It asks each backend's `BackendOps::declared_models()`; only the adapter answers.
 
 ## Budget request before eviction
 
@@ -257,7 +257,7 @@ R1 to R17 are the requests we drew up while building the plane. The plane works 
 | R15 | Greedy reference check in conformance | Detect broken build or quantisation | `reference_check()` with tests; not in the L1 to L4 run | In the plane |
 | R16 | Versioned spec, unknown fields ignored, missing required fields give L0 | Specs outlive daemon versions | `check_spec()` | In the plane |
 | R17 | Hook map with fingerprints and a CI check | Tells the author what moved | `hook_map.json`, `adapter_hook_map.py`, `adapter_hook_check.py` | In the plane |
-| R18 | Models declared by the spec | An engine ships with the models it serves | Each model had to be registered in `user_models.json` | Optional hook: a `backend_declared` catalog source and `BackendOps::declared_models()` |
+| R18 | Models declared by the spec | An engine ships with the models it serves | Each model had to be registered in `user_models.json` | Optional hook: a `discovered:declared` catalog source and `BackendOps::declared_models()` |
 | R19 | One-time prepare step before the first load | Some engines convert a model before serving it | Needed in-tree code in `load()` | In the plane: `prepare` |
 
 `cesarops/adapter-hooks` also fills `{ctx}` (the recipe's `ctx_size`, else the model's registered window) and reports `device` as `cpu` for a spec that selects no GPU.

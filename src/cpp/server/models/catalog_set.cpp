@@ -69,7 +69,7 @@ std::vector<std::shared_ptr<ModelCatalog>> product_catalogs(const CatalogSetDeps
     if (deps.declared_models) {
         catalogs.push_back(std::make_shared<EnumeratedCatalog>(
             make_catalog_descriptor(
-                "backend_declared", catalog_rank::backend_declared, Conflict::KeepExisting,
+                "discovered:declared", catalog_rank::backend_declared, Conflict::KeepExisting,
                 DocEntry{"backend-declared", "Backend-declared models",
                          "Models a backend offers from its own configuration.",
                          {"A name a built-in model or a registration holds stays theirs."}, ""},

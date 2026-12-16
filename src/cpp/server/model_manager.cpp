@@ -569,6 +569,9 @@ std::vector<ModelInfo> ModelManager::scan_extra_models(
 models::CatalogSetDeps ModelManager::make_catalog_deps(
     std::map<std::string, json>& json_recipe_options) {
     models::CatalogSetDeps deps;
+    // The one seam through which the catalog asks a recipe's ops what models it can see,
+    // whether it finds them on the host (discover_models) or declares them (declared_models).
+    const auto ops_of = [](const std::string& recipe) { return backends::ops_for(recipe); };
 
     // What a row says about itself is parsed in models/json_catalog.cpp; these
     // are the facts it cannot answer.
@@ -696,12 +699,12 @@ models::CatalogSetDeps ModelManager::make_catalog_deps(
         }
         return recipes;
     };
-    deps.discover_backend = [this](const std::string& recipe) {
+    deps.discover_backend = [this, ops_of](const std::string& recipe) {
         backends::BackendOpsContext octx;
         octx.fetch = ingest_.get();
         octx.artifacts = artifacts_.get();
         octx.cloud_registry = cloud_registry_;
-        return backends::ops_for(recipe)->discover_models(octx);
+        return ops_of(recipe)->discover_models(octx);
     };
     deps.cloud_providers = [this] {
         std::vector<std::string> providers;
@@ -715,11 +718,11 @@ models::CatalogSetDeps ModelManager::make_catalog_deps(
     deps.list_cloud_models = [this](const std::string& provider) {
         return backends::CloudServer::discover_provider_models(*cloud_registry_, provider);
     };
-    deps.declared_models = [] {
+    deps.declared_models = [ops_of] {
         std::vector<ModelInfo> declared;
         for (const auto* desc : backends::all_descriptors()) {
             if (desc->dynamic_models) continue;
-            for (auto& info : backends::ops_for(desc->recipe)->declared_models()) {
+            for (auto& info : ops_of(desc->recipe)->declared_models()) {
                 declared.push_back(std::move(info));
             }
         }
