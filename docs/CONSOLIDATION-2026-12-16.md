@@ -21,7 +21,7 @@ Candidates were judged by content (`git cherry`, reverse-apply checks, file diff
 | cesarops/nexus-netstack-bridge-copy, nexus-netstack-nodelay | superseded by nexus-relay-stream / already in |
 | cesarops/nexus-current-2026-11-10 | superseded (relay parse, headless, 1221 all taken from newer rebases) |
 | cesarops/nexus-mesh-auto-resend | already in (upstream #4060, 8926c1b70) |
-| cesarops/4004-multi-machine | cherry-picked 2 of 13: 80101e0c5 (fall back to automatic when saved GPU absent), eced... (say which server). Upstream #4004 is in the base, so its first 8 commits are superseded; abd7feed5 (system-info per server) superseded by the base's _noteServerChange; 6a6d414db superseded (empty after resolution) |
+| cesarops/4004-multi-machine | cherry-picked 2 of 13: 80101e0c5 (fall back to automatic when saved GPU absent), eced2199e (say which server the listed GPUs belong to). Upstream #4004 is in the base, so its first 8 commits are superseded; abd7feed5 (system-info per server) superseded by the base's _noteServerChange; 6a6d414db superseded (empty after resolution) |
 | cesarops/engine-plugins | cherry-picked 6 commits (review findings, fingerprint, declared models, shrink hook, prepare step, health probe); its first commit (spec backend) is already in the base. The older adapter-plane, adapter-plane-46, adapter-plane-pr, adapter-hooks, conformance-on-3906 are superseded by it |
 | test-adapter-on-upstream | cherry-picked 2 (conformance user.-prefix fix and test) |
 | cesarops/fr-model-api, fr-llamacpp-options, fr-downloads-lifecycle | already in (rebased copies: cb6a1a1c4, de7532621, 31eff8fde, 3dd236c93, c031bbcfe, 993d8f8d5, 696dbfacb) |
